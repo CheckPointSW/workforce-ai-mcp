@@ -30,7 +30,8 @@
     "dev": "tsx src/index.ts",
     "spec:fetch": "tsx scripts/fetch-spec.ts",
     "generate-tools": "tsx scripts/generate-tools.ts",
-    "test": "vitest run"
+    "test": "vitest run --exclude test/integration.test.ts",
+    "test:integration": "vitest run test/integration.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.14.1",
