@@ -1,6 +1,6 @@
 # Check Point - Workforce AI MCP Server
 
-[![License](https://img.shields.io/github/license/CheckPointSW/workforce-ai-mcp.svg?style=plastic)](https://github.com/CheckPointSW/workforce-ai-mcp/blob/release/LICENSE) [![npm version](https://img.shields.io/npm/v/@haimkastner/workforce-ai-mcp.svg?style=plastic)](https://www.npmjs.com/package/@haimkastner/workforce-ai-mcp)
+[![License](https://img.shields.io/github/license/CheckPointSW/workforce-ai-mcp.svg?style=plastic)](https://github.com/CheckPointSW/workforce-ai-mcp/blob/release/LICENSE) [![npm version](https://img.shields.io/npm/v/@chkp/workforce-ai-mcp.svg?style=plastic)](https://www.npmjs.com/package/@chkp/workforce-ai-mcp)
 
 An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that exposes Check Point Workforce AI capabilities as LLM tools — enabling AI assistants to query, analyze, and manage AI & Browse security policies, assets, and applications through natural language.
 
@@ -42,7 +42,7 @@ CP_CI_CLIENT_ID="your-client-id" \
 CP_CI_ACCESS_KEY="your-access-key" \
 CP_CI_GATEWAY="https://cloudinfra-gw-us.portal.checkpoint.com" \
 MCP_MODE=stdio \
-npx @haimkastner/workforce-ai-mcp
+npx @chkp/workforce-ai-mcp
 ```
 
 #### Claude Desktop configuration
@@ -54,7 +54,7 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "workforce-ai": {
       "command": "npx",
-      "args": ["--yes", "@haimkastner/workforce-ai-mcp"],
+      "args": ["--yes", "@chkp/workforce-ai-mcp"],
       "env": {
         "CP_CI_CLIENT_ID": "your-client-id",
         "CP_CI_ACCESS_KEY": "your-access-key",
@@ -76,7 +76,7 @@ CP_CI_ACCESS_KEY="your-access-key" \
 CP_CI_GATEWAY="https://cloudinfra-gw-us.portal.checkpoint.com" \
 MCP_MODE=http \
 PORT=3000 \
-npx @haimkastner/workforce-ai-mcp
+npx @chkp/workforce-ai-mcp
 ```
 
 The server exposes:

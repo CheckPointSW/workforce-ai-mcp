@@ -1,5 +1,5 @@
 {
-  "name": "@haimkastner/workforce-ai-mcp",
+  "name": "@chkp/workforce-ai-mcp",
   "version": "1.0.0",
   "description": "MCP server for Workforce AI — policy management, asset visibility, and apps catalog via LLM tool calls",
   "license": "MIT",
