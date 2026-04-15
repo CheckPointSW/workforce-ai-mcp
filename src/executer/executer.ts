@@ -58,12 +58,6 @@ export function buildRequest(
     throw new Error(`Failed to resolve path parameters: ${urlPath}`);
   }
 
-  // Strip configured prefix for local service testing
-  const removePrefix = process.env.REMOVE_CI_PREFIX;
-  if (removePrefix && urlPath.startsWith(removePrefix)) {
-    urlPath = urlPath.slice(removePrefix.length);
-  }
-
   // Handle request body
   if (definition.requestBodyContentType && typeof toolArgs['requestBody'] !== 'undefined') {
     requestBodyData = toolArgs['requestBody'];

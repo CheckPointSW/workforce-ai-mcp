@@ -12,7 +12,6 @@ export class SessionManager {
   private tokenExpiresIn: number = 0;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private gateway: string = '';
-  private apiBaseOverride: string = '';
   private clientId: string = '';
   private accessKey: string = '';
 
@@ -21,7 +20,7 @@ export class SessionManager {
    * API calls are proxied through this gateway.
    */
   public get baseUrl(): string {
-    return this.apiBaseOverride || this.gateway;
+    return this.gateway;
   }
 
   /** Current JWT token. */
@@ -33,7 +32,7 @@ export class SessionManager {
   }
 
   /** Connect and obtain initial JWT token. */
-  async connect(gateway: string, clientId: string, accessKey: string, apiBaseOverride?: string): Promise<void> {
+  async connect(gateway: string, clientId: string, accessKey: string): Promise<void> {
     // Normalize gateway to protocol + host only
     try {
       const url = new URL(gateway);
@@ -43,15 +42,6 @@ export class SessionManager {
     }
     this.clientId = clientId;
     this.accessKey = accessKey;
-
-    if (apiBaseOverride) {
-      try {
-        this.apiBaseOverride = new URL(apiBaseOverride).origin;
-      } catch {
-        this.apiBaseOverride = apiBaseOverride;
-      }
-      console.error(`[auth] API base overridden to ${this.apiBaseOverride}`);
-    }
 
     await this.performLogin();
     this.scheduleRefresh();
@@ -97,6 +87,7 @@ export class SessionManager {
         console.error(`[auth] Token refreshed, expires in ${this.tokenExpiresIn}s`);
       } catch (err) {
         console.error(`[auth] Token refresh failed: ${err}`);
+        this.scheduleRefresh();
       }
     }, delaySeconds * 1000);
     // Don't keep the process alive just for token refresh

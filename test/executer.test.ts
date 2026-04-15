@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { buildRequest, buildResult, buildErrorResult } from '../src/executer/executer.js';
 import { McpToolDefinition } from '../src/types/types.js';
 import { AxiosResponse } from 'axios';
@@ -31,20 +31,9 @@ function makeDef(overrides: Partial<McpToolDefinition> = {}): McpToolDefinition 
 }
 
 describe('buildRequest', () => {
-  const originalPrefix = process.env.REMOVE_CI_PREFIX;
-
-  afterEach(() => {
-    if (originalPrefix === undefined) {
-      delete process.env.REMOVE_CI_PREFIX;
-    } else {
-      process.env.REMOVE_CI_PREFIX = originalPrefix;
-    }
-  });
-
   // --- basic request building ---
 
   it('builds GET request with correct URL and auth header', () => {
-    delete process.env.REMOVE_CI_PREFIX;
     const req = buildRequest(makeDef(), {});
     expect(req.method).toBe('GET');
     expect(req.url).toBe(
@@ -63,7 +52,6 @@ describe('buildRequest', () => {
   // --- path parameters ---
 
   it('replaces path parameters and encodes them', () => {
-    delete process.env.REMOVE_CI_PREFIX;
     const def = makeDef({
       pathTemplate: '/api/{groupId}/items/{itemId}',
       executionParameters: [
@@ -142,39 +130,6 @@ describe('buildRequest', () => {
     expect(req.data).toBeUndefined();
   });
 
-  // --- REMOVE_CI_PREFIX ---
-
-  it('strips matching prefix from path', () => {
-    process.env.REMOVE_CI_PREFIX = '/app/genai-protect-policy';
-    const req = buildRequest(makeDef(), {});
-    expect(req.url).toBe('https://gw.example.com/mcp/v1/policy/chats/rulebase');
-  });
-
-  it('leaves path unchanged when prefix does not match', () => {
-    process.env.REMOVE_CI_PREFIX = '/other/prefix';
-    const req = buildRequest(makeDef(), {});
-    expect(req.url).toBe(
-      'https://gw.example.com/app/genai-protect-policy/mcp/v1/policy/chats/rulebase',
-    );
-  });
-
-  it('leaves path unchanged when env var is not set', () => {
-    delete process.env.REMOVE_CI_PREFIX;
-    const req = buildRequest(makeDef(), {});
-    expect(req.url).toBe(
-      'https://gw.example.com/app/genai-protect-policy/mcp/v1/policy/chats/rulebase',
-    );
-  });
-
-  it('strips prefix after path parameter resolution', () => {
-    process.env.REMOVE_CI_PREFIX = '/app/genai-protect-policy';
-    const def = makeDef({
-      pathTemplate: '/app/genai-protect-policy/mcp/v1/policy/{policyId}/rules',
-      executionParameters: [{ name: 'policyId', in: 'path' }],
-    });
-    const req = buildRequest(def, { policyId: '42' });
-    expect(req.url).toBe('https://gw.example.com/mcp/v1/policy/42/rules');
-  });
 });
 
 describe('buildResult', () => {
