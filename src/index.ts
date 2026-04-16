@@ -9,7 +9,7 @@
  *   CP_CI_CLIENT_ID     - CloudInfra API key client ID (required)
  *   CP_CI_ACCESS_KEY    - CloudInfra API key secret (required)
  *   CP_CI_GATEWAY       - CloudInfra gateway URL (required)
- *   WRITE_MODE - Enable write tools (default: false)
+ *   WRITE_MODE          - Enable write tools (default: false)
  *   MCP_MODE            - Transport mode: "stdio" or "http" (required)
  *   PORT                - HTTP port (required when MCP_MODE=http)
  */
@@ -72,7 +72,6 @@ async function main() {
   const clientId = process.env.CP_CI_CLIENT_ID;
   const accessKey = process.env.CP_CI_ACCESS_KEY;
   const gateway = process.env.CP_CI_GATEWAY;
-  const apiBaseOverride = process.env.CP_CI_API_BASE_URL;
   const enableWrite = process.env.WRITE_MODE?.toLowerCase() === 'true';
   const rawMcpMode = process.env.MCP_MODE;
   const port = +(process.env.PORT || '0');
@@ -106,7 +105,7 @@ async function main() {
 
   // Connect to CloudInfra
   try {
-    await sessionManager.connect(gateway, clientId, accessKey, apiBaseOverride);
+    await sessionManager.connect(gateway, clientId, accessKey);
   } catch (error) {
     console.error('Error connecting to CloudInfra gateway:', error);
     process.exit(1);
@@ -139,12 +138,14 @@ async function cleanup() {
 process.on('SIGINT', cleanup);
 process.on('SIGTERM', cleanup);
 
-// Prevent crashes from unhandled errors
+// Log and exit on unhandled errors to avoid running in a corrupt state
 process.on('uncaughtException', (error) => {
-  console.error('Uncaught exception (server will continue):', error);
+  console.error('Uncaught exception — shutting down:', error);
+  process.exit(1);
 });
 process.on('unhandledRejection', (reason) => {
-  console.error('Unhandled rejection (server will continue):', reason);
+  console.error('Unhandled rejection — shutting down:', reason);
+  process.exit(1);
 });
 
 main().catch((error) => {

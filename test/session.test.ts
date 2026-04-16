@@ -28,19 +28,9 @@ describe('SessionManager', () => {
     expect(sm.baseUrl).toBe('https://gw.example.com');
   });
 
-  it('baseUrl returns override when provided', async () => {
-    await sm.connect('https://gw.example.com', 'id', 'key', 'http://localhost:8080');
-    expect(sm.baseUrl).toBe('http://localhost:8080');
-  });
-
   it('normalizes gateway to origin (strips path)', async () => {
     await sm.connect('https://gw.example.com/some/path', 'id', 'key');
     expect(sm.baseUrl).toBe('https://gw.example.com');
-  });
-
-  it('normalizes override to origin (strips path)', async () => {
-    await sm.connect('https://gw.example.com', 'id', 'key', 'http://localhost:8080/some/path');
-    expect(sm.baseUrl).toBe('http://localhost:8080');
   });
 
   // --- authToken ---

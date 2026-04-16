@@ -18,8 +18,6 @@ const JSON_RPC = '2.0';
 class MCPStreamableHttpServer {
   createServer: () => Server;
   transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-  lastSessionId: string | undefined;
-
   constructor(createServer: () => Server) {
     this.createServer = createServer;
   }
@@ -76,14 +74,10 @@ class MCPStreamableHttpServer {
         if (newSessionId) {
           console.error(`New session established: ${newSessionId}`);
           this.transports[newSessionId] = transport;
-          this.lastSessionId = newSessionId;
 
           transport.onclose = () => {
             console.error(`Session closed: ${newSessionId}`);
             delete this.transports[newSessionId];
-            if (this.lastSessionId === newSessionId) {
-              this.lastSessionId = undefined;
-            }
           };
         }
 
@@ -94,24 +88,7 @@ class MCPStreamableHttpServer {
         return toFetchResponse(res);
       }
 
-      // Fallback: route session-less non-initialize requests to the last active session
-      if (!sessionId && this.lastSessionId && this.transports[this.lastSessionId]) {
-        // Inject the session ID header so the transport's own validation passes
-        const fallbackRequest = new Request(c.req.raw.url, {
-          method: c.req.raw.method,
-          headers: new Headers([...c.req.raw.headers.entries(), [SESSION_ID_HEADER_NAME, this.lastSessionId]]),
-          body: bodyText,
-        });
-        const { req: fallbackReq, res: fallbackRes } = toReqRes(fallbackRequest);
-        const transport = this.transports[this.lastSessionId];
-        await transport.handleRequest(fallbackReq, fallbackRes, body);
-        fallbackRes.on('close', () => {
-          console.error(`Request closed for fallback session ${this.lastSessionId}`);
-        });
-        return toFetchResponse(fallbackRes);
-      }
-
-      return c.json(this.createErrorResponse('Bad Request: invalid session ID or method.'), 400);
+      return c.json(this.createErrorResponse('Bad Request: missing or invalid session ID.'), 400);
     } catch (error) {
       console.error('Error handling MCP request:', error);
       return c.json(this.createErrorResponse('Internal server error.'), 500);
@@ -141,7 +118,7 @@ class MCPStreamableHttpServer {
 export async function setupStreamableHttpServer(createServer: () => Server, port = 9096) {
   const app = new Hono();
 
-  app.use('*', cors());
+  app.use('*', cors({ origin: [`http://localhost:${port}`, `http://127.0.0.1:${port}`] }));
 
   const mcpHandler = new MCPStreamableHttpServer(createServer);
 
