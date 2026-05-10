@@ -3,6 +3,15 @@
   "version": "1.0.0",
   "description": "MCP server for Workforce AI — policy management, asset visibility, and apps catalog via LLM tool calls",
   "license": "MIT",
+  "author": "Haim Kastner <haimk@checkpoint.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CheckPointSW/workforce-ai-mcp"
+  },
+  "homepage": "https://github.com/CheckPointSW/workforce-ai-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/CheckPointSW/workforce-ai-mcp/issues"
+  },
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -20,6 +29,7 @@
   },
   "files": [
     "dist",
+    "specs",
     "README.md",
     "LICENSE"
   ],
