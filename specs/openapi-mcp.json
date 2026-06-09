@@ -1795,10 +1795,10 @@
                   "type": "null"
                 }
               ],
-              "description": "DLP event type. Required for POLICY_TYPE_DLP. Values: file_upload, file_download, paste, prompt, copy.",
+              "description": "DLP event type. Required for POLICY_TYPE_DLP. Concrete values only: file_upload, file_download, paste, prompt, copy. 'any' is rule-side only and is rejected for simulation targets.",
               "title": "Dlp Event Type"
             },
-            "description": "DLP event type. Required for POLICY_TYPE_DLP. Values: file_upload, file_download, paste, prompt, copy."
+            "description": "DLP event type. Required for POLICY_TYPE_DLP. Concrete values only: file_upload, file_download, paste, prompt, copy. 'any' is rule-side only and is rejected for simulation targets."
           },
           {
             "name": "dlp_data_type_ids",
@@ -1888,10 +1888,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id.",
+              "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id. DLP only — not supported for Access policies.",
               "title": "Genai App Account Id"
             },
-            "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id."
+            "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id. DLP only — not supported for Access policies."
           },
           {
             "name": "category_id",
@@ -2061,7 +2061,7 @@
           }
         },
         "x-tool-name": "resolve_matching_rule",
-        "x-tool-description": "Given a user and target, determine which rule in the rulebase would apply. Simulates policy evaluation to find the single winning rule.\n\nPolicy type name mapping (UI name → API value):\n- 'Chats' (AI Security DLP) → POLICY_TYPE_DLP\n- 'AI Access' / 'Web Access' → POLICY_TYPE_ACCESS\n- 'Agents' → POLICY_TYPE_MCP_SERVER\n- 'PaaS' → POLICY_TYPE_PAAS\n- 'Secure Browsing' → POLICY_TYPE_THREAT_PREVENTION\n\nRequired params per policy_type:\n- POLICY_TYPE_DLP (Chats): user_id, tag, dlp_event_type, dlp_data_type_ids, and ONE of domain/url/genai_app_id/category_id\n- POLICY_TYPE_ACCESS: user_id, tag, and ONE of domain/url/genai_app_id/category_id\n- POLICY_TYPE_MCP_SERVER (Agents): user_id, and optionally mcp_client_name_id/mcp_server_type/mcp_server_identifier/mcp_tool_name/mcp_operation\n- POLICY_TYPE_PAAS: environment_id only (no user_id)\n- POLICY_TYPE_THREAT_PREVENTION (Secure Browsing): user_id only\n\nReturns the matched rule's ID, name, and priority order, or null if no rule matches.",
+        "x-tool-description": "Given a user and target, determine which rule in the rulebase would apply. Simulates policy evaluation to find the single winning rule.\n\nPolicy type name mapping (UI name → API value):\n- 'Chats' (AI Security DLP) → POLICY_TYPE_DLP\n- 'AI Access' / 'Web Access' → POLICY_TYPE_ACCESS\n- 'Agents' → POLICY_TYPE_MCP_SERVER\n- 'PaaS' → POLICY_TYPE_PAAS\n- 'Secure Browsing' → POLICY_TYPE_THREAT_PREVENTION\n\nRequired params per policy_type:\n- POLICY_TYPE_DLP (Chats): user_id, tag, dlp_event_type, dlp_data_type_ids, and ONE of domain/url/genai_app_id/category_id. genai_app_account_id is optional (DLP only).\n- POLICY_TYPE_ACCESS: user_id, tag, and ONE of domain/url/genai_app_id/category_id. NOTE: genai_app_account_id is NOT supported for Access.\n- POLICY_TYPE_MCP_SERVER (Agents): user_id, and optionally mcp_client_name_id/mcp_server_type/mcp_server_identifier/mcp_tool_name/mcp_operation\n- POLICY_TYPE_PAAS: environment_id only (no user_id)\n- POLICY_TYPE_THREAT_PREVENTION (Secure Browsing): user_id only\n\nReturns the matched rule's ID, name, and priority order, or null if no rule matches.",
         "x-access-mode": "read"
       }
     },
@@ -2109,10 +2109,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version",
+              "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version",
               "title": "Filter Field"
             },
-            "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version"
+            "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version"
           },
           {
             "name": "filter_operator",
@@ -2273,7 +2273,7 @@
           }
         },
         "x-tool-name": "search_assets",
-        "x-tool-description": "Search deployed assets (endpoints/devices) with optional filtering, sorting, text search, and pagination. Returns device info, user, deployment status, health, and policy versions.\n\n**Filtering:** Use filter_field, filter_operator, and filter_value as comma-separated lists (positionally matched). For multi-value operators (in, between) use filter_values with semicolons between filters and commas between values.\n\nAvailable fields: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version.\n\nOperators: equals, in, contains (text fields), gte, lte, between (date fields).\n\n**Sorting:** Use sort_field and sort_order as comma-separated lists.\n\n**Search:** Free text search across device name and user name.\n\nExamples:\n- Filter by OS: filter_field=os&filter_operator=equals&filter_value=windows\n- Multiple filters: filter_field=os,device_name&filter_operator=equals,contains&filter_value=windows,laptop\n- Sort by name: sort_field=device_name&sort_order=asc\n- Text search: search=john",
+        "x-tool-description": "Search deployed assets (endpoints/devices) with optional filtering, sorting, text search, and pagination. Returns device info, user, deployment status, health, and policy versions.\n\n**Filtering:** Use filter_field, filter_operator, and filter_value as comma-separated lists (positionally matched). For multi-value operators (in, between) use filter_values with semicolons between filters and commas between values.\n\nAvailable fields: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version.\n\nOperators: equals, not_equals, in, not_in, contains (text fields), gte, lte, between (date fields). Enum fields (device_state): equals, not_equals, in, not_in. Values: valid, deleted. Use not_equals / not_in to exclude specific values (e.g. filter_operator=not_in&filter_values=Windows,macOS).\n\n**Sorting:** Use sort_field and sort_order as comma-separated lists.\n\n**Search:** Free text search across device name and user name.\n\nExamples:\n- Filter by OS: filter_field=os&filter_operator=equals&filter_value=windows\n- Multiple filters: filter_field=os,device_name&filter_operator=equals,contains&filter_value=windows,laptop\n- Sort by name: sort_field=device_name&sort_order=asc\n- Text search: search=john",
         "x-access-mode": "read"
       }
     },
@@ -2610,6 +2610,568 @@
         "x-tool-description": "Get specific GenAI apps from the catalog by their numeric IDs. Pass a comma-separated list of app IDs. Returns app details including name, description, and page URL.",
         "x-access-mode": "read"
       }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/applications": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "List discovered GenAI applications",
+        "operationId": "get_discovered_applications_mcp_v1_discovery_applications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveredApplicationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_discovered_applications",
+        "x-tool-description": "List the GenAI applications (e.g. ChatGPT, Claude, Gemini) that users in the tenant were seen using between from_date and to_date. For each app returns aggregated usage: total sessions, sessions with risk, distinct users, sensitive-content detections, use-case count, app type (Web/Desktop), and the catalog app id when known. Use this to inventory Shadow-AI application usage.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/applications/top": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "Get top discovered applications by sessions",
+        "operationId": "get_top_discovered_applications_mcp_v1_discovery_applications_top_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          },
+          {
+            "name": "top_n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "How many top applications to return.",
+              "default": 5,
+              "title": "Top N"
+            },
+            "description": "How many top applications to return."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopDiscoveredApplicationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_top_discovered_applications",
+        "x-tool-description": "Return the top_n GenAI applications by session count between from_date and to_date. Each entry includes a per-bucket session sparkline (the 'trends' array of {time_bucket, sessions}) and the change vs the previous equal-length period. Use this to see the most-used apps and whether usage is rising or falling.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/overview": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "Get agents overview",
+        "operationId": "get_agents_overview_mcp_v1_discovery_agents_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsOverviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_agents_overview",
+        "x-tool-description": "High-level summary of agentic (MCP) activity for the tenant between from_date and to_date: the number of active AI agents and the number of discovered MCP servers, each with the absolute and percentage change vs the previous period. Use this for a quick view of MCP adoption and its trend.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/top-platforms": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "Get top MCP platforms by invocations",
+        "operationId": "get_agents_top_platforms_mcp_v1_discovery_agents_top_platforms_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          },
+          {
+            "name": "top_n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "How many top platforms to return.",
+              "default": 5,
+              "title": "Top N"
+            },
+            "description": "How many top platforms to return."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsTopPlatformsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_agents_top_platforms",
+        "x-tool-description": "Return the top_n agent platforms (MCP hosts such as Claude Code or Cursor) by tool-invocation count between from_date and to_date. Each entry is a platform name and its total invocations. Platforms are identified by name only (no id).",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/active-servers": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "List active MCP servers",
+        "operationId": "get_active_mcp_servers_mcp_v1_discovery_agents_active_servers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveMcpServersResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_active_mcp_servers",
+        "x-tool-description": "List MCP servers that were active (invoked at least once) between from_date and to_date. For each server returns its platform, server type and identifier, distinct users, capabilities, most-used tools, operation types (Create/Read/Update/Delete), invocation count, operating systems, tool count, and last-used time. A server's identity is the (server_type, server_identifier) pair.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/inactive-servers": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "List inactive MCP servers",
+        "operationId": "get_inactive_mcp_servers_mcp_v1_discovery_agents_inactive_servers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InactiveMcpServersResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_inactive_mcp_servers",
+        "x-tool-description": "List MCP servers that are known to the tenant but had no activity between from_date and to_date. Returns platform, server type and identifier, and distinct users. Use this to find unused or stale MCP servers.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/tool-usage": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "Get MCP tool usage statistics",
+        "operationId": "get_agents_tool_usage_mcp_v1_discovery_agents_tool_usage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          },
+          {
+            "name": "top_n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "How many top platforms to break down per operation.",
+              "default": 5,
+              "title": "Top N"
+            },
+            "description": "How many top platforms to break down per operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsToolUsageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_agents_tool_usage",
+        "x-tool-description": "Break down MCP tool usage by operation type (Create/Read/Update/Delete/Unknown) between from_date and to_date. For each operation returns the current invocation count, the number of platforms, a per-platform breakdown, and the change vs the previous period. top_n limits the per-operation platform breakdown.",
+        "x-access-mode": "read"
+      }
+    },
+    "/app/genai-protect-discovery/mcp/v1/discovery/agents/invocations-overtime": {
+      "get": {
+        "tags": [
+          "MCP Application Discovery"
+        ],
+        "summary": "Get MCP invocations over time",
+        "operationId": "get_agents_invocations_overtime_mcp_v1_discovery_agents_invocations_overtime_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+              "title": "From Date"
+            },
+            "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+              "title": "To Date"
+            },
+            "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsInvocationsOvertimeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-tool-name": "get_agents_invocations_overtime",
+        "x-tool-description": "Return a time series of total MCP tool invocations between from_date and to_date — one point per time bucket ({time, invocations}). Use this to chart agentic activity over time.",
+        "x-access-mode": "read"
+      }
     }
   },
   "components": {
@@ -2886,6 +3448,30 @@
         "title": "AddSecureBrowsingRuleRequest",
         "description": "Create a new Secure Browsing rule.\n\nSecure Browsing rules define threat-prevention policies for web browsing:\nphishing protection, password-reuse detection, and domain-based filtering."
       },
+      "AddressRange": {
+        "properties": {
+          "ip_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/IPRangeItem"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Ip Ranges",
+            "description": "List of IPv4 ranges"
+          },
+          "cidrs": {
+            "items": {
+              "$ref": "#/components/schemas/CIDRItem"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Cidrs",
+            "description": "List of IPv4 CIDR blocks"
+          }
+        },
+        "type": "object",
+        "title": "AddressRange"
+      },
       "AgentsPolicy": {
         "properties": {
           "action": {
@@ -2989,6 +3575,21 @@
         ],
         "title": "AssignmentType"
       },
+      "CIDRItem": {
+        "properties": {
+          "cidr": {
+            "type": "string",
+            "format": "cidr",
+            "title": "Cidr",
+            "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cidr"
+        ],
+        "title": "CIDRItem"
+      },
       "CategoryItem": {
         "properties": {
           "category_id": {
@@ -3004,16 +3605,14 @@
       },
       "ChatsPolicy": {
         "properties": {
-          "event_type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DLPEventType"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Type of event to apply DLP policy on"
+          "event_types": {
+            "items": {
+              "$ref": "#/components/schemas/DLPEventType"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Event Types",
+            "description": "Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility."
           },
           "services_and_application": {
             "anyOf": [
@@ -3246,6 +3845,7 @@
       "DLPEventType": {
         "type": "string",
         "enum": [
+          "any",
           "file_upload",
           "file_download",
           "paste",
@@ -3564,6 +4164,19 @@
             "maxItems": 200,
             "title": "Domains",
             "description": "List of domains"
+          },
+          "urls": {
+            "items": {
+              "$ref": "#/components/schemas/URLItem"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Urls",
+            "description": "List of URLs"
+          },
+          "address_range": {
+            "$ref": "#/components/schemas/AddressRange",
+            "description": "IPv4 address ranges and CIDR blocks"
           }
         },
         "type": "object",
@@ -4100,6 +4713,38 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "IPRangeItem": {
+        "properties": {
+          "start_ip": {
+            "type": "string",
+            "format": "ipv4",
+            "title": "Start Ip",
+            "description": "First IPv4 address of the range (inclusive)"
+          },
+          "end_ip": {
+            "type": "string",
+            "format": "ipv4",
+            "title": "End Ip",
+            "description": "Last IPv4 address of the range (inclusive)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_ip",
+          "end_ip"
+        ],
+        "title": "IPRangeItem"
+      },
+      "IncognitoAction": {
+        "type": "string",
+        "enum": [
+          "block",
+          "allow",
+          "ignore"
+        ],
+        "title": "IncognitoAction",
+        "description": "Actions for incognito mode control."
+      },
       "LoggingStatus": {
         "type": "string",
         "enum": [
@@ -4581,7 +5226,9 @@
           "FILE_EMULATION",
           "PROTECTED_DOMAINS",
           "DOMAIN_SERVICES",
-          "EXCLUDE_DOMAINS"
+          "EXCLUDE_DOMAINS",
+          "USE_PAC",
+          "CUSTOM_AI_APPS"
         ],
         "title": "ObjectFeature"
       },
@@ -4755,7 +5402,11 @@
           "POLICY_TYPE_PAAS",
           "POLICY_TYPE_DEPLOYMENT",
           "POLICY_TYPE_THREAT_PREVENTION",
-          "POLICY_TYPE_STRONG_AUTH"
+          "POLICY_TYPE_STRONG_AUTH",
+          "POLICY_TYPE_PROXY_CONFIG",
+          "POLICY_TYPE_PRODUCT_DEPLOYMENT",
+          "POLICY_TYPE_INTERNAL_SETTINGS",
+          "POLICY_TYPE_USER_DEPLOYMENT"
         ],
         "title": "PolicyType"
       },
@@ -5022,6 +5673,26 @@
               }
             ]
           },
+          "clickfix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreatPreventionAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incognito": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncognitoAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "safe_search": {
             "anyOf": [
               {
@@ -5057,6 +5728,41 @@
             "type": "array",
             "title": "Protected Domains",
             "description": "List of protected domains"
+          },
+          "url_exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/URLItem"
+            },
+            "type": "array",
+            "title": "Url Exclusions",
+            "description": "List of excluded URLs"
+          },
+          "protected_urls": {
+            "items": {
+              "$ref": "#/components/schemas/URLItem"
+            },
+            "type": "array",
+            "title": "Protected Urls",
+            "description": "List of protected URLs"
+          },
+          "address_range_exclusions": {
+            "$ref": "#/components/schemas/AddressRange",
+            "description": "IPv4 address ranges and CIDR blocks excluded from threat prevention"
+          },
+          "protected_address_range": {
+            "$ref": "#/components/schemas/AddressRange",
+            "description": "IPv4 address ranges and CIDR blocks protected by threat prevention"
+          },
+          "logging": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoggingStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether logging is enabled"
           }
         },
         "type": "object",
@@ -5150,6 +5856,10 @@
             "title": "Url",
             "description": "List of URLs"
           },
+          "address_range": {
+            "$ref": "#/components/schemas/AddressRange",
+            "description": "IPv4 address ranges and CIDR blocks"
+          },
           "genai_application": {
             "items": {
               "$ref": "#/components/schemas/GenAIApp"
@@ -5157,6 +5867,14 @@
             "type": "array",
             "title": "Genai Application",
             "description": "List of GenAI applications"
+          },
+          "web_application": {
+            "items": {
+              "$ref": "#/components/schemas/WebApp"
+            },
+            "type": "array",
+            "title": "Web Application",
+            "description": "List of web applications"
           },
           "category": {
             "items": {
@@ -5827,6 +6545,33 @@
         ],
         "title": "ValidationError"
       },
+      "WebApp": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Id",
+            "description": "Web application ID"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Selection mode: 'all' or 'selected'",
+            "default": "all"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "WebApp"
+      },
       "Asset": {
         "properties": {
           "device": {
@@ -6004,6 +6749,23 @@
             "title": "Device Sid",
             "description": "Device SID"
           },
+          "state": {
+            "$ref": "#/components/schemas/DeviceStatus",
+            "description": "Device state (valid or deleted)"
+          },
+          "uninstall_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uninstall Time",
+            "description": "When device was uninstalled"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -6022,11 +6784,21 @@
           "device_unique_id",
           "name",
           "device_sid",
+          "state",
           "created_at",
           "updated_at"
         ],
         "title": "Device",
         "description": "External-safe twin of GlobalDevice."
+      },
+      "DeviceStatus": {
+        "type": "string",
+        "enum": [
+          "valid",
+          "deleted"
+        ],
+        "title": "DeviceStatus",
+        "description": "External-facing device lifecycle status."
       },
       "DeviceTypeEnum": {
         "type": "string",
@@ -6140,7 +6912,8 @@
         "enum": [
           "Windows",
           "macOS",
-          "Linux"
+          "Linux",
+          "ChromeOS"
         ],
         "title": "OSEnum",
         "description": "Operating system enumeration"
@@ -6409,6 +7182,606 @@
           "url"
         ],
         "title": "SearchBy"
+      },
+      "ActiveMcpServer": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform",
+            "description": "Platform name"
+          },
+          "server_type": {
+            "$ref": "#/components/schemas/McpServerType",
+            "description": "MCP server type"
+          },
+          "server_identifier": {
+            "type": "string",
+            "title": "Server Identifier",
+            "description": "Server identifier"
+          },
+          "mcps_server": {
+            "type": "string",
+            "title": "Mcps Server",
+            "description": "MCP server name"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users",
+            "description": "Number of users"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities",
+            "description": "Server capabilities"
+          },
+          "top_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Tools",
+            "description": "Most used tools"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/McpOperation"
+            },
+            "type": "array",
+            "title": "Operations",
+            "description": "Operation types"
+          },
+          "invocations": {
+            "type": "integer",
+            "title": "Invocations",
+            "description": "Total invocations"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used",
+            "description": "Last usage timestamp (ISO 8601)"
+          },
+          "os": {
+            "items": {
+              "$ref": "#/components/schemas/McpServerOs"
+            },
+            "type": "array",
+            "title": "Os",
+            "description": "Operating systems the server was seen on"
+          },
+          "tools": {
+            "type": "integer",
+            "title": "Tools",
+            "description": "Total tools count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "server_type",
+          "server_identifier",
+          "mcps_server",
+          "users",
+          "invocations",
+          "tools"
+        ],
+        "title": "ActiveMcpServer"
+      },
+      "ActiveMcpServersResponse": {
+        "properties": {
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveMcpServer"
+            },
+            "type": "array",
+            "title": "Servers"
+          }
+        },
+        "type": "object",
+        "title": "ActiveMcpServersResponse"
+      },
+      "AgentsInvocationsOvertimeResponse": {
+        "properties": {
+          "invocations": {
+            "items": {
+              "$ref": "#/components/schemas/InvocationPoint"
+            },
+            "type": "array",
+            "title": "Invocations"
+          }
+        },
+        "type": "object",
+        "title": "AgentsInvocationsOvertimeResponse"
+      },
+      "AgentsOverviewResponse": {
+        "properties": {
+          "active_agents": {
+            "$ref": "#/components/schemas/TrendMetric"
+          },
+          "discovered_mcps": {
+            "$ref": "#/components/schemas/TrendMetric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active_agents",
+          "discovered_mcps"
+        ],
+        "title": "AgentsOverviewResponse"
+      },
+      "AgentsToolUsageResponse": {
+        "properties": {
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolUsage"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "title": "AgentsToolUsageResponse"
+      },
+      "AgentsTopPlatformsResponse": {
+        "properties": {
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/TopPlatform"
+            },
+            "type": "array",
+            "title": "Platforms"
+          }
+        },
+        "type": "object",
+        "title": "AgentsTopPlatformsResponse"
+      },
+      "AppType": {
+        "type": "string",
+        "enum": [
+          "Web",
+          "Desktop"
+        ],
+        "title": "AppType",
+        "description": "Discovered-application type (from the ADX applications table).\n\nKnown values today. New values (e.g. a future \"Extension\") that aren't\nlisted here will cause the record to be skipped-with-warning rather than\ncrashing the response — extend this enum to surface them."
+      },
+      "ApplicationTrend": {
+        "properties": {
+          "app_name": {
+            "type": "string",
+            "title": "App Name",
+            "description": "Application name"
+          },
+          "sessions_current": {
+            "type": "integer",
+            "title": "Sessions Current",
+            "description": "Total sessions in the current period"
+          },
+          "absolute_change": {
+            "type": "integer",
+            "title": "Absolute Change",
+            "description": "Change in total sessions vs the previous equal-length period"
+          },
+          "relative_change_percent": {
+            "type": "number",
+            "title": "Relative Change Percent",
+            "description": "Change in total sessions vs the previous period, as a percentage"
+          },
+          "trends": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTrendPoint"
+            },
+            "type": "array",
+            "title": "Trends",
+            "description": "Usage sparkline: per-bucket session counts over the period, oldest bucket first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_name",
+          "sessions_current",
+          "absolute_change",
+          "relative_change_percent"
+        ],
+        "title": "ApplicationTrend"
+      },
+      "DiscoveredApplication": {
+        "properties": {
+          "app_name": {
+            "type": "string",
+            "title": "App Name",
+            "description": "Application name"
+          },
+          "app_type": {
+            "$ref": "#/components/schemas/AppType",
+            "description": "Application type"
+          },
+          "first_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Used",
+            "description": "First usage timestamp (ISO 8601)"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used",
+            "description": "Last usage timestamp (ISO 8601)"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "Total sessions"
+          },
+          "sessions_with_risk": {
+            "type": "integer",
+            "title": "Sessions With Risk",
+            "description": "Sessions with risk detected"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users",
+            "description": "Distinct users"
+          },
+          "sensitive_contents": {
+            "type": "integer",
+            "title": "Sensitive Contents",
+            "description": "Sensitive content detections"
+          },
+          "use_cases": {
+            "type": "integer",
+            "title": "Use Cases",
+            "description": "Distinct use cases"
+          },
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id",
+            "description": "Catalog app ID"
+          },
+          "managed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Managed",
+            "description": "Whether app is managed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_name",
+          "app_type",
+          "sessions",
+          "sessions_with_risk",
+          "users",
+          "sensitive_contents",
+          "use_cases"
+        ],
+        "title": "DiscoveredApplication"
+      },
+      "DiscoveredApplicationsResponse": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredApplication"
+            },
+            "type": "array",
+            "title": "Applications"
+          }
+        },
+        "type": "object",
+        "title": "DiscoveredApplicationsResponse"
+      },
+      "InactiveMcpServer": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform",
+            "description": "Platform name"
+          },
+          "mcps_server": {
+            "type": "string",
+            "title": "Mcps Server",
+            "description": "MCP server name"
+          },
+          "server_type": {
+            "$ref": "#/components/schemas/McpServerType",
+            "description": "MCP server type"
+          },
+          "server_identifier": {
+            "type": "string",
+            "title": "Server Identifier",
+            "description": "Server identifier"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users",
+            "description": "Number of users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "mcps_server",
+          "server_type",
+          "server_identifier",
+          "users"
+        ],
+        "title": "InactiveMcpServer"
+      },
+      "InactiveMcpServersResponse": {
+        "properties": {
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/InactiveMcpServer"
+            },
+            "type": "array",
+            "title": "Servers"
+          }
+        },
+        "type": "object",
+        "title": "InactiveMcpServersResponse"
+      },
+      "InvocationPoint": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Time bucket (ISO 8601)"
+          },
+          "invocations": {
+            "type": "integer",
+            "title": "Invocations",
+            "description": "Invocations in this bucket"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invocations"
+        ],
+        "title": "InvocationPoint"
+      },
+      "McpOperation": {
+        "type": "string",
+        "enum": [
+          "Create",
+          "Read",
+          "Update",
+          "Delete",
+          "Unknown"
+        ],
+        "title": "McpOperation"
+      },
+      "McpServerOs": {
+        "type": "string",
+        "enum": [
+          "Windows",
+          "macOS",
+          "Linux",
+          "ChromeOS"
+        ],
+        "title": "McpServerOs",
+        "description": "Operating system reported by MCP client telemetry.\n\nMirrors the telemetry source of truth ``asset.schemas.assets.OSEnum``.\nNamed ``McpServerOs`` (not ``OsType``) to avoid colliding with policy's\n``OSType`` enum in the combined OpenAPI spec — the Python SDK generator\nsnake-cases both to ``os_type`` and one clobbers the other.\nThere is no \"unknown\" member: unrecognized values are filtered out (and\nlogged) per element rather than failing the record — extend this enum to\nsurface a new OS."
+      },
+      "McpServerType": {
+        "type": "string",
+        "enum": [
+          "node_server",
+          "python_server",
+          "claude_extensions",
+          "executable_server",
+          "unknown_server",
+          "docker_gateway",
+          "docker_runner",
+          "remote_server"
+        ],
+        "title": "McpServerType"
+      },
+      "PlatformInvocations": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform",
+            "description": "Platform name"
+          },
+          "invocations": {
+            "type": "integer",
+            "title": "Invocations",
+            "description": "Invocation count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "invocations"
+        ],
+        "title": "PlatformInvocations"
+      },
+      "SessionTrendPoint": {
+        "properties": {
+          "time_bucket": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Bucket",
+            "description": "Start of the time bucket (ISO 8601). Bucket width is derived from the query range (e.g. weekly)."
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "Number of sessions for the application in this bucket"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "SessionTrendPoint",
+        "description": "One bucket of an application's usage sparkline."
+      },
+      "ToolUsage": {
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/McpOperation",
+            "description": "Operation type"
+          },
+          "current_invocations": {
+            "type": "integer",
+            "title": "Current Invocations",
+            "description": "Current period invocations"
+          },
+          "platforms": {
+            "type": "integer",
+            "title": "Platforms",
+            "description": "Number of platforms"
+          },
+          "platforms_stats": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformInvocations"
+            },
+            "type": "array",
+            "title": "Platforms Stats",
+            "description": "Per-platform stats"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/ToolUsageTrend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "current_invocations",
+          "platforms",
+          "trend"
+        ],
+        "title": "ToolUsage"
+      },
+      "ToolUsageTrend": {
+        "properties": {
+          "absolute_change": {
+            "type": "integer",
+            "title": "Absolute Change",
+            "description": "Absolute change from previous period"
+          },
+          "relative_change_percent": {
+            "type": "number",
+            "title": "Relative Change Percent",
+            "description": "Relative change percentage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "absolute_change",
+          "relative_change_percent"
+        ],
+        "title": "ToolUsageTrend"
+      },
+      "TopDiscoveredApplicationsResponse": {
+        "properties": {
+          "top_applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationTrend"
+            },
+            "type": "array",
+            "title": "Top Applications"
+          }
+        },
+        "type": "object",
+        "title": "TopDiscoveredApplicationsResponse"
+      },
+      "TopPlatform": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform",
+            "description": "Platform name"
+          },
+          "invocations": {
+            "type": "integer",
+            "title": "Invocations",
+            "description": "Total invocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "invocations"
+        ],
+        "title": "TopPlatform"
+      },
+      "TrendMetric": {
+        "properties": {
+          "value": {
+            "type": "integer",
+            "title": "Value",
+            "description": "Current value"
+          },
+          "absolute_change": {
+            "type": "integer",
+            "title": "Absolute Change",
+            "description": "Absolute change from previous period"
+          },
+          "relative_change_percent": {
+            "type": "number",
+            "title": "Relative Change Percent",
+            "description": "Relative change percentage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "absolute_change",
+          "relative_change_percent"
+        ],
+        "title": "TrendMetric"
       }
     },
     "securitySchemes": {
