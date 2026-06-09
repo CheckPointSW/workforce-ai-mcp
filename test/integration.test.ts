@@ -173,7 +173,7 @@ describe('GenAI Chats Rule CRUD', () => {
         description: 'Integration test',
         order: 0,
         policy: {
-          event_type: 'file_upload',
+          event_types: ['file_upload'],
           action: 'prevent',
           logging: 'enabled',
           services_and_application: { mode: 'all' },
@@ -371,7 +371,7 @@ describe('SetActive Toggle', () => {
         name: 'Toggle Test Rule',
         order: 0,
         policy: {
-          event_type: 'prompt',
+          event_types: ['prompt'],
           action: 'detect',
           logging: 'enabled',
           services_and_application: { mode: 'all' },

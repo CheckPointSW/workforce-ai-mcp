@@ -45,3 +45,11 @@
 | `search_users` | Search users in the organization with optional text search and pagination. | read |
 | `search_apps` | Search the GenAI apps catalog by name, description, or URL. | read |
 | `get_apps_by_ids` | Get specific GenAI apps from the catalog by their numeric IDs. | read |
+| `get_discovered_applications` | List the GenAI applications (e.g. | read |
+| `get_top_discovered_applications` | Return the top_n GenAI applications by session count between from_date and to_date. | read |
+| `get_agents_overview` | High-level summary of agentic (MCP) activity for the tenant between from_date and to_date: the number of active AI agents and the number of discovered MCP servers, each with the absolute and percentage change vs the previous period. | read |
+| `get_agents_top_platforms` | Return the top_n agent platforms (MCP hosts such as Claude Code or Cursor) by tool-invocation count between from_date and to_date. | read |
+| `get_active_mcp_servers` | List MCP servers that were active (invoked at least once) between from_date and to_date. | read |
+| `get_inactive_mcp_servers` | List MCP servers that are known to the tenant but had no activity between from_date and to_date. | read |
+| `get_agents_tool_usage` | Break down MCP tool usage by operation type (Create/Read/Update/Delete/Unknown) between from_date and to_date. | read |
+| `get_agents_invocations_overtime` | Return a time series of total MCP tool invocations between from_date and to_date — one point per time bucket ({time, invocations}). | read |

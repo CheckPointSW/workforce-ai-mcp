@@ -281,24 +281,23 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                               },
                               "policy": {
                                     "properties": {
-                                          "event_type": {
-                                                "anyOf": [
-                                                      {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                  "file_upload",
-                                                                  "file_download",
-                                                                  "paste",
-                                                                  "prompt",
-                                                                  "copy"
-                                                            ],
-                                                            "title": "DLPEventType"
-                                                      },
-                                                      {
-                                                            "type": "null"
-                                                      }
-                                                ],
-                                                "description": "Type of event to apply DLP policy on"
+                                          "event_types": {
+                                                "items": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                            "any",
+                                                            "file_upload",
+                                                            "file_download",
+                                                            "paste",
+                                                            "prompt",
+                                                            "copy"
+                                                      ],
+                                                      "title": "DLPEventType"
+                                                },
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "title": "Event Types",
+                                                "description": "Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility."
                                           },
                                           "services_and_application": {
                                                 "anyOf": [
@@ -362,6 +361,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -419,6 +473,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -700,7 +792,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "event_type": z.union([z.enum(["file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("Type of event to apply DLP policy on").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Chats rule.\n\nChats rules control data-loss-prevention for AI chat interactions:\nprompt/response inspection, sensitive-data detection, and file transfer policies.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "event_types": z.array(z.enum(["any","file_upload","file_download","paste","prompt","copy"])).min(1).describe("Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility.").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Chats rule.\n\nChats rules control data-loss-prevention for AI chat interactions:\nprompt/response inspection, sensitive-data detection, and file transfer policies.") }),
     },
   ],
 
@@ -794,6 +886,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -851,6 +998,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -1113,7 +1298,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Access rule.\n\nAccess rules control which AI services and applications users are allowed\nto interact with, including allow/block decisions per service.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Access rule.\n\nAccess rules control which AI services and applications users are allowed\nto interact with, including allow/block decisions per service.") }),
     },
   ],
 
@@ -2172,24 +2357,23 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                               },
                               "policy": {
                                     "properties": {
-                                          "event_type": {
-                                                "anyOf": [
-                                                      {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                  "file_upload",
-                                                                  "file_download",
-                                                                  "paste",
-                                                                  "prompt",
-                                                                  "copy"
-                                                            ],
-                                                            "title": "DLPEventType"
-                                                      },
-                                                      {
-                                                            "type": "null"
-                                                      }
-                                                ],
-                                                "description": "Type of event to apply DLP policy on"
+                                          "event_types": {
+                                                "items": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                            "any",
+                                                            "file_upload",
+                                                            "file_download",
+                                                            "paste",
+                                                            "prompt",
+                                                            "copy"
+                                                      ],
+                                                      "title": "DLPEventType"
+                                                },
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "title": "Event Types",
+                                                "description": "Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility."
                                           },
                                           "services_and_application": {
                                                 "anyOf": [
@@ -2253,6 +2437,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -2310,6 +2549,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -2591,7 +2868,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "event_type": z.union([z.enum(["file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("Type of event to apply DLP policy on").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Chats rule.\n\nChats rules control data-loss-prevention for AI chat interactions:\nprompt/response inspection, sensitive-data detection, and file transfer policies.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "event_types": z.array(z.enum(["any","file_upload","file_download","paste","prompt","copy"])).min(1).describe("Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility.").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Chats rule.\n\nChats rules control data-loss-prevention for AI chat interactions:\nprompt/response inspection, sensitive-data detection, and file transfer policies.") }),
     },
   ],
 
@@ -2653,6 +2930,41 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                             ],
                                                             "title": "ThreatPreventionAction",
                                                             "description": "Actions for threat prevention features."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
+                                          "clickfix": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "detect",
+                                                                  "prevent",
+                                                                  "ask",
+                                                                  "off"
+                                                            ],
+                                                            "title": "ThreatPreventionAction",
+                                                            "description": "Actions for threat prevention features."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
+                                          "incognito": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "block",
+                                                                  "allow",
+                                                                  "ignore"
+                                                            ],
+                                                            "title": "IncognitoAction",
+                                                            "description": "Actions for incognito mode control."
                                                       },
                                                       {
                                                             "type": "null"
@@ -2766,6 +3078,173 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                 "type": "array",
                                                 "title": "Protected Domains",
                                                 "description": "List of protected domains"
+                                          },
+                                          "url_exclusions": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Url Exclusions",
+                                                "description": "List of excluded URLs"
+                                          },
+                                          "protected_urls": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Protected Urls",
+                                                "description": "List of protected URLs"
+                                          },
+                                          "address_range_exclusions": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "protected_address_range": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "logging": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "enabled",
+                                                                  "disabled"
+                                                            ],
+                                                            "title": "LoggingStatus",
+                                                            "description": "Logging status enumeration."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ],
+                                                "description": "Whether logging is enabled"
                                           }
                                     },
                                     "type": "object",
@@ -2828,7 +3307,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Secure Browsing rule.\n\nSecure Browsing rules define threat-prevention policies for web browsing:\nphishing protection, password-reuse detection, and domain-based filtering.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().describe("Human-readable rule name"), "description": z.string().describe("Explanation of the rule's purpose").default(""), "order": z.number().int().describe("Position in the rulebase; lower values are evaluated first and take precedence"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "clickfix": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "incognito": z.union([z.enum(["block","allow","ignore"]).describe("Actions for incognito mode control."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional(), "url_exclusions": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of excluded URLs").optional(), "protected_urls": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of protected URLs").optional(), "address_range_exclusions": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "protected_address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }), "source": z.array(z.object({ "assignment_id": z.string().uuid().describe("ID of the user or group. Ignored when assignment_type is ENTIRE_ORG (auto-set to 00000000-0000-0000-0000-000000000000)."), "display_name": z.string().describe("Human-readable name of the user or group"), "assignment_type": z.enum(["ASSIGNMENT_TYPE_USER","ASSIGNMENT_TYPE_GROUP","ASSIGNMENT_TYPE_ENTIRE_ORG"]) }).describe("External-safe twin of Assignment.")).describe("Users or groups this rule applies to; empty means all users").optional() }).describe("Create a new Secure Browsing rule.\n\nSecure Browsing rules define threat-prevention policies for web browsing:\nphishing protection, password-reuse detection, and domain-based filtering.") }),
     },
   ],
 
@@ -2849,24 +3328,23 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                               },
                               "policy": {
                                     "properties": {
-                                          "event_type": {
-                                                "anyOf": [
-                                                      {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                  "file_upload",
-                                                                  "file_download",
-                                                                  "paste",
-                                                                  "prompt",
-                                                                  "copy"
-                                                            ],
-                                                            "title": "DLPEventType"
-                                                      },
-                                                      {
-                                                            "type": "null"
-                                                      }
-                                                ],
-                                                "description": "Type of event to apply DLP policy on"
+                                          "event_types": {
+                                                "items": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                            "any",
+                                                            "file_upload",
+                                                            "file_download",
+                                                            "paste",
+                                                            "prompt",
+                                                            "copy"
+                                                      ],
+                                                      "title": "DLPEventType"
+                                                },
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "title": "Event Types",
+                                                "description": "Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility."
                                           },
                                           "services_and_application": {
                                                 "anyOf": [
@@ -2930,6 +3408,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -2987,6 +3520,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -3230,7 +3801,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "event_type": z.union([z.enum(["file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("Type of event to apply DLP policy on").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Replace the entire Chats policy of a rule (full overwrite).") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "event_types": z.array(z.enum(["any","file_upload","file_download","paste","prompt","copy"])).min(1).describe("Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility.").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Replace the entire Chats policy of a rule (full overwrite).") }),
     },
   ],
 
@@ -3251,24 +3822,23 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                               },
                               "policy": {
                                     "properties": {
-                                          "event_type": {
-                                                "anyOf": [
-                                                      {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                  "file_upload",
-                                                                  "file_download",
-                                                                  "paste",
-                                                                  "prompt",
-                                                                  "copy"
-                                                            ],
-                                                            "title": "DLPEventType"
-                                                      },
-                                                      {
-                                                            "type": "null"
-                                                      }
-                                                ],
-                                                "description": "Type of event to apply DLP policy on"
+                                          "event_types": {
+                                                "items": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                            "any",
+                                                            "file_upload",
+                                                            "file_download",
+                                                            "paste",
+                                                            "prompt",
+                                                            "copy"
+                                                      ],
+                                                      "title": "DLPEventType"
+                                                },
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "title": "Event Types",
+                                                "description": "Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility."
                                           },
                                           "services_and_application": {
                                                 "anyOf": [
@@ -3332,6 +3902,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -3389,6 +4014,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -3632,7 +4295,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "event_type": z.union([z.enum(["file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("Type of event to apply DLP policy on").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Partially update a Chats rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged. Useful for toggling a single setting\nwithout resending the full configuration.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "event_types": z.array(z.enum(["any","file_upload","file_download","paste","prompt","copy"])).min(1).describe("Event types this rule applies to. Use [any] (or omit) to match every event; combine specific values (e.g. [file_upload, paste]). 'any' may NOT be combined with specific values. The legacy singular 'event_type' is still accepted as input for backward compatibility.").optional(), "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "data_types": z.union([z.array(z.object({ "id": z.string().uuid().describe("UUID of the data type").default(""), "name": z.string().describe("Display name of the data type").default(""), "type": z.enum(["PRE_DEFINED","CUSTOM"]).optional(), "matchingLevel": z.union([z.number().int(), z.null()]).describe("Matching level for the data type").optional() })), z.null()]).describe("DLP Data types").optional(), "action": z.union([z.enum(["prevent","ask","redact","detect","allow","block"]), z.null()]).describe("Action to take when DLP rule is triggered").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Partially update a Chats rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged. Useful for toggling a single setting\nwithout resending the full configuration.") }),
     },
   ],
 
@@ -3715,6 +4378,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -3772,6 +4490,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -3996,7 +4752,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }) }).describe("Replace the entire Access policy of a rule (full overwrite).") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }) }).describe("Replace the entire Access policy of a rule (full overwrite).") }),
     },
   ],
 
@@ -4079,6 +4835,61 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "title": "Url",
                                                                         "description": "List of URLs"
                                                                   },
+                                                                  "address_range": {
+                                                                        "properties": {
+                                                                              "ip_ranges": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "start_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "Start Ip",
+                                                                                                      "description": "First IPv4 address of the range (inclusive)"
+                                                                                                },
+                                                                                                "end_ip": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "ipv4",
+                                                                                                      "title": "End Ip",
+                                                                                                      "description": "Last IPv4 address of the range (inclusive)"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "start_ip",
+                                                                                                "end_ip"
+                                                                                          ],
+                                                                                          "title": "IPRangeItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Ip Ranges",
+                                                                                    "description": "List of IPv4 ranges"
+                                                                              },
+                                                                              "cidrs": {
+                                                                                    "items": {
+                                                                                          "properties": {
+                                                                                                "cidr": {
+                                                                                                      "type": "string",
+                                                                                                      "format": "cidr",
+                                                                                                      "title": "Cidr",
+                                                                                                      "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                                }
+                                                                                          },
+                                                                                          "type": "object",
+                                                                                          "required": [
+                                                                                                "cidr"
+                                                                                          ],
+                                                                                          "title": "CIDRItem"
+                                                                                    },
+                                                                                    "type": "array",
+                                                                                    "maxItems": 200,
+                                                                                    "title": "Cidrs",
+                                                                                    "description": "List of IPv4 CIDR blocks"
+                                                                              }
+                                                                        },
+                                                                        "type": "object",
+                                                                        "title": "AddressRange"
+                                                                  },
                                                                   "genai_application": {
                                                                         "items": {
                                                                               "properties": {
@@ -4136,6 +4947,44 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                                         "type": "array",
                                                                         "title": "Genai Application",
                                                                         "description": "List of GenAI applications"
+                                                                  },
+                                                                  "web_application": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "id": {
+                                                                                          "type": "integer",
+                                                                                          "exclusiveMinimum": 0,
+                                                                                          "title": "Id",
+                                                                                          "description": "Web application ID"
+                                                                                    },
+                                                                                    "mode": {
+                                                                                          "anyOf": [
+                                                                                                {
+                                                                                                      "type": "string",
+                                                                                                      "enum": [
+                                                                                                            "selected",
+                                                                                                            "all"
+                                                                                                      ],
+                                                                                                      "title": "SelectionMode",
+                                                                                                      "description": "Selection mode enumeration."
+                                                                                                },
+                                                                                                {
+                                                                                                      "type": "null"
+                                                                                                }
+                                                                                          ],
+                                                                                          "description": "Selection mode: 'all' or 'selected'",
+                                                                                          "default": "all"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "id"
+                                                                              ],
+                                                                              "title": "WebApp"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "title": "Web Application",
+                                                                        "description": "List of web applications"
                                                                   },
                                                                   "category": {
                                                                         "items": {
@@ -4360,7 +5209,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }) }).describe("Partially update an Access rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "services_and_application": z.union([z.object({ "domain": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of domains").optional(), "url": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "genai_application": z.array(z.object({ "id": z.number().int().gt(0).describe("GenAI application ID"), "mode": z.union([z.enum(["all","selected_account"]).describe("Account selection mode enumeration.\n\nDetermines which accounts/organizations the policy applies to:\n\n- ALL: Policy applies to all tool instances (e.g., cloud desktop, ChatGPT desktop, etc.),\n  regardless of whether they are connected to an account/organization or not.\n\n- SELECTED_ACCOUNT: Policy applies only to tool instances (e.g., cloud desktop, ChatGPT\n  desktop, etc.) that are connected to one of the specified account IDs (organization IDs\n  in some tools' terminology). Tool instances not connected to any account or connected\n  to accounts not in the list will not be affected by this policy."), z.null()]).describe("Account selection mode: 'all' or 'selected_account'").default("all"), "accounts": z.array(z.object({ "account_id": z.string().describe("Account identifier") }).describe("External-safe twin of Account.")).describe("List of selected accounts (used when mode='selected_account')").optional() })).describe("List of GenAI applications").optional(), "web_application": z.array(z.object({ "id": z.number().int().gt(0).describe("Web application ID"), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Selection mode: 'all' or 'selected'").default("all") })).describe("List of web applications").optional(), "category": z.array(z.object({ "category_id": z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(11), z.literal(12), z.literal(15), z.literal(32), z.literal(21), z.literal(24), z.literal(25), z.literal(0), z.literal(34), z.literal(35), z.literal(37), z.literal(39), z.literal(41), z.literal(42), z.literal(45), z.literal(47), z.literal(49), z.literal(51), z.literal(53), z.literal(54), z.literal(58), z.literal(59), z.literal(60), z.literal(68), z.literal(69), z.literal(71), z.literal(72), z.literal(74), z.literal(75), z.literal(76), z.literal(51000001), z.literal(51000002), z.literal(52000130), z.literal(50000032), z.literal(52000132), z.literal(60517663), z.literal(60530541), z.literal(60530542), z.literal(60530648), z.literal(31), z.literal(55), z.literal(65), z.literal(66), z.literal(67), z.literal(77), z.literal(51000003), z.literal(51000004), z.literal(51000005), z.literal(52000038), z.literal(60530540), z.literal(9), z.literal(13), z.literal(14), z.literal(17), z.literal(18), z.literal(26), z.literal(33), z.literal(56), z.literal(61), z.literal(62), z.literal(70), z.literal(73), z.literal(78), z.literal(30), z.literal(52000047), z.literal(52000058), z.literal(52000069), z.literal(50000086), z.literal(23), z.literal(52000136), z.literal(52000046), z.literal(52000051), z.literal(60531762)]).describe("URLF Category enumeration with display names as keys and category IDs as values.") })).describe("List of URLF categories").optional(), "mode": z.union([z.enum(["selected","all"]).describe("Selection mode enumeration."), z.null()]).describe("Whether to apply to all services and applications or to only selected ones").optional() }), z.null()]).describe("Services and application configuration").optional(), "action": z.union([z.enum(["block","allow","ask"]), z.null()]).describe("Action to take for access control").optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional(), "download_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect","Extract"]), z.null()]).describe("File download protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional(), "upload_file_protection": z.union([z.enum(["na","Block","Allow","EmulateInBackground","WaitForEmulation","Detect"]), z.null()]).describe("File upload protection action. Must be 'na' for GenAI rules; must not be 'na' for Browse rules.").optional() }) }).describe("Partially update an Access rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged.") }),
     },
   ],
 
@@ -6373,6 +7222,41 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                       }
                                                 ]
                                           },
+                                          "clickfix": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "detect",
+                                                                  "prevent",
+                                                                  "ask",
+                                                                  "off"
+                                                            ],
+                                                            "title": "ThreatPreventionAction",
+                                                            "description": "Actions for threat prevention features."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
+                                          "incognito": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "block",
+                                                                  "allow",
+                                                                  "ignore"
+                                                            ],
+                                                            "title": "IncognitoAction",
+                                                            "description": "Actions for incognito mode control."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
                                           "safe_search": {
                                                 "anyOf": [
                                                       {
@@ -6480,6 +7364,173 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                 "type": "array",
                                                 "title": "Protected Domains",
                                                 "description": "List of protected domains"
+                                          },
+                                          "url_exclusions": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Url Exclusions",
+                                                "description": "List of excluded URLs"
+                                          },
+                                          "protected_urls": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Protected Urls",
+                                                "description": "List of protected URLs"
+                                          },
+                                          "address_range_exclusions": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "protected_address_range": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "logging": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "enabled",
+                                                                  "disabled"
+                                                            ],
+                                                            "title": "LoggingStatus",
+                                                            "description": "Logging status enumeration."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ],
+                                                "description": "Whether logging is enabled"
                                           }
                                     },
                                     "type": "object",
@@ -6504,7 +7555,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional() }) }).describe("Replace the entire Secure Browsing policy of a rule (full overwrite).") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "clickfix": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "incognito": z.union([z.enum(["block","allow","ignore"]).describe("Actions for incognito mode control."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional(), "url_exclusions": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of excluded URLs").optional(), "protected_urls": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of protected URLs").optional(), "address_range_exclusions": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "protected_address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Replace the entire Secure Browsing policy of a rule (full overwrite).") }),
     },
   ],
 
@@ -6561,6 +7612,41 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                       }
                                                 ]
                                           },
+                                          "clickfix": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "detect",
+                                                                  "prevent",
+                                                                  "ask",
+                                                                  "off"
+                                                            ],
+                                                            "title": "ThreatPreventionAction",
+                                                            "description": "Actions for threat prevention features."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
+                                          "incognito": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "block",
+                                                                  "allow",
+                                                                  "ignore"
+                                                            ],
+                                                            "title": "IncognitoAction",
+                                                            "description": "Actions for incognito mode control."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ]
+                                          },
                                           "safe_search": {
                                                 "anyOf": [
                                                       {
@@ -6668,6 +7754,173 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
                                                 "type": "array",
                                                 "title": "Protected Domains",
                                                 "description": "List of protected domains"
+                                          },
+                                          "url_exclusions": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Url Exclusions",
+                                                "description": "List of excluded URLs"
+                                          },
+                                          "protected_urls": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "title": "Protected Urls",
+                                                "description": "List of protected URLs"
+                                          },
+                                          "address_range_exclusions": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "protected_address_range": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
+                                          },
+                                          "logging": {
+                                                "anyOf": [
+                                                      {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                  "enabled",
+                                                                  "disabled"
+                                                            ],
+                                                            "title": "LoggingStatus",
+                                                            "description": "Logging status enumeration."
+                                                      },
+                                                      {
+                                                            "type": "null"
+                                                      }
+                                                ],
+                                                "description": "Whether logging is enabled"
                                           }
                                     },
                                     "type": "object",
@@ -6692,7 +7945,7 @@ export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional() }) }).describe("Partially update a Secure Browsing rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "rule_id": z.string().describe("UUID of the rule to patch"), "policy": z.object({ "password_reuse": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "zero_phishing": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "clickfix": z.union([z.enum(["detect","prevent","ask","off"]).describe("Actions for threat prevention features."), z.null()]).optional(), "incognito": z.union([z.enum(["block","allow","ignore"]).describe("Actions for incognito mode control."), z.null()]).optional(), "safe_search": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "search_reputation": z.union([z.enum(["on","off"]).describe("Simple on/off toggle."), z.null()]).optional(), "domain_exclusions": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of excluded domains").optional(), "protected_domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).describe("List of protected domains").optional(), "url_exclusions": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of excluded URLs").optional(), "protected_urls": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).describe("List of protected URLs").optional(), "address_range_exclusions": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "protected_address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional(), "logging": z.union([z.enum(["enabled","disabled"]).describe("Logging status enumeration."), z.null()]).describe("Whether logging is enabled").optional() }) }).describe("Partially update a Secure Browsing rule's policy.\n\nOnly the provided fields are deep-merged into the existing policy;\nomitted fields remain unchanged.") }),
     },
   ],
 
@@ -6796,7 +8049,9 @@ Supported features per rule type:
                               "FILE_EMULATION",
                               "PROTECTED_DOMAINS",
                               "DOMAIN_SERVICES",
-                              "EXCLUDE_DOMAINS"
+                              "EXCLUDE_DOMAINS",
+                              "USE_PAC",
+                              "CUSTOM_AI_APPS"
                         ],
                         "title": "ObjectFeature",
                         "description": "Object feature type. Allowed per rule type: DOMAIN_SERVICES (Chats, AI Access), FILE_EMULATION (AI Access), PROTECTED_DOMAINS (Secure Browsing), EXCLUDE_DOMAINS (Secure Browsing)"
@@ -6820,7 +8075,7 @@ Supported features per rule type:
       executionParameters: [{"name":"rule_id","in":"query"},{"name":"feature","in":"query"},{"name":"object_ids","in":"query"}],
       requestBodyContentType: undefined,
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "feature": z.enum(["FILE_EMULATION","PROTECTED_DOMAINS","DOMAIN_SERVICES","EXCLUDE_DOMAINS"]).describe("Object feature type. Allowed per rule type: DOMAIN_SERVICES (Chats, AI Access), FILE_EMULATION (AI Access), PROTECTED_DOMAINS (Secure Browsing), EXCLUDE_DOMAINS (Secure Browsing)"), "object_ids": z.array(z.string()).describe("Object UUIDs to attach. Pass empty list to clear all objects for this feature.").optional() }),
+      zodValidationSchema: z.object({ "rule_id": z.string().describe("UUID of the rule to update"), "feature": z.enum(["FILE_EMULATION","PROTECTED_DOMAINS","DOMAIN_SERVICES","EXCLUDE_DOMAINS","USE_PAC","CUSTOM_AI_APPS"]).describe("Object feature type. Allowed per rule type: DOMAIN_SERVICES (Chats, AI Access), FILE_EMULATION (AI Access), PROTECTED_DOMAINS (Secure Browsing), EXCLUDE_DOMAINS (Secure Browsing)"), "object_ids": z.array(z.string()).describe("Object UUIDs to attach. Pass empty list to clear all objects for this feature.").optional() }),
     },
   ],
 
@@ -7821,6 +9076,82 @@ Supported features per rule type:
                                                             "maxItems": 200,
                                                             "title": "Domains",
                                                             "description": "List of domains"
+                                                      },
+                                                      "urls": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "url": {
+                                                                              "type": "string",
+                                                                              "format": "uri",
+                                                                              "title": "Url",
+                                                                              "description": "Valid URL"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "url"
+                                                                  ],
+                                                                  "title": "URLItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Urls",
+                                                            "description": "List of URLs"
+                                                      },
+                                                      "address_range": {
+                                                            "properties": {
+                                                                  "ip_ranges": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "start_ip": {
+                                                                                          "type": "string",
+                                                                                          "format": "ipv4",
+                                                                                          "title": "Start Ip",
+                                                                                          "description": "First IPv4 address of the range (inclusive)"
+                                                                                    },
+                                                                                    "end_ip": {
+                                                                                          "type": "string",
+                                                                                          "format": "ipv4",
+                                                                                          "title": "End Ip",
+                                                                                          "description": "Last IPv4 address of the range (inclusive)"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "start_ip",
+                                                                                    "end_ip"
+                                                                              ],
+                                                                              "title": "IPRangeItem"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "maxItems": 200,
+                                                                        "title": "Ip Ranges",
+                                                                        "description": "List of IPv4 ranges"
+                                                                  },
+                                                                  "cidrs": {
+                                                                        "items": {
+                                                                              "properties": {
+                                                                                    "cidr": {
+                                                                                          "type": "string",
+                                                                                          "format": "cidr",
+                                                                                          "title": "Cidr",
+                                                                                          "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                                    }
+                                                                              },
+                                                                              "type": "object",
+                                                                              "required": [
+                                                                                    "cidr"
+                                                                              ],
+                                                                              "title": "CIDRItem"
+                                                                        },
+                                                                        "type": "array",
+                                                                        "maxItems": 200,
+                                                                        "title": "Cidrs",
+                                                                        "description": "List of IPv4 CIDR blocks"
+                                                                  }
+                                                            },
+                                                            "type": "object",
+                                                            "title": "AddressRange"
                                                       }
                                                 },
                                                 "type": "object",
@@ -7851,7 +9182,7 @@ Supported features per rule type:
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "object_id": z.string().uuid().describe("ID of the object to update"), "name": z.union([z.string().min(1).max(255), z.null()]).describe("New display name").optional(), "description": z.union([z.string(), z.null()]).describe("New description").optional(), "object_data": z.union([z.object({ "domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).max(200).describe("List of domains").optional() }).describe("External-safe twin of DomainsObject."), z.null()]).describe("New domain list; replaces the existing list entirely").optional() }).describe("Update an existing domains object.\n\nAll fields are optional; only provided fields are updated.\nIf object_data is provided, it replaces the existing domain list entirely.") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "object_id": z.string().uuid().describe("ID of the object to update"), "name": z.union([z.string().min(1).max(255), z.null()]).describe("New display name").optional(), "description": z.union([z.string(), z.null()]).describe("New description").optional(), "object_data": z.union([z.object({ "domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).max(200).describe("List of domains").optional(), "urls": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).max(200).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional() }).describe("External-safe twin of DomainsObject."), z.null()]).describe("New domain list; replaces the existing list entirely").optional() }).describe("Update an existing domains object.\n\nAll fields are optional; only provided fields are updated.\nIf object_data is provided, it replaces the existing domain list entirely.") }),
     },
   ],
 
@@ -7925,6 +9256,82 @@ Supported features per rule type:
                                                 "maxItems": 200,
                                                 "title": "Domains",
                                                 "description": "List of domains"
+                                          },
+                                          "urls": {
+                                                "items": {
+                                                      "properties": {
+                                                            "url": {
+                                                                  "type": "string",
+                                                                  "format": "uri",
+                                                                  "title": "Url",
+                                                                  "description": "Valid URL"
+                                                            }
+                                                      },
+                                                      "type": "object",
+                                                      "required": [
+                                                            "url"
+                                                      ],
+                                                      "title": "URLItem"
+                                                },
+                                                "type": "array",
+                                                "maxItems": 200,
+                                                "title": "Urls",
+                                                "description": "List of URLs"
+                                          },
+                                          "address_range": {
+                                                "properties": {
+                                                      "ip_ranges": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "start_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "Start Ip",
+                                                                              "description": "First IPv4 address of the range (inclusive)"
+                                                                        },
+                                                                        "end_ip": {
+                                                                              "type": "string",
+                                                                              "format": "ipv4",
+                                                                              "title": "End Ip",
+                                                                              "description": "Last IPv4 address of the range (inclusive)"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "start_ip",
+                                                                        "end_ip"
+                                                                  ],
+                                                                  "title": "IPRangeItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Ip Ranges",
+                                                            "description": "List of IPv4 ranges"
+                                                      },
+                                                      "cidrs": {
+                                                            "items": {
+                                                                  "properties": {
+                                                                        "cidr": {
+                                                                              "type": "string",
+                                                                              "format": "cidr",
+                                                                              "title": "Cidr",
+                                                                              "description": "IPv4 CIDR block (e.g. '10.0.0.0/24')"
+                                                                        }
+                                                                  },
+                                                                  "type": "object",
+                                                                  "required": [
+                                                                        "cidr"
+                                                                  ],
+                                                                  "title": "CIDRItem"
+                                                            },
+                                                            "type": "array",
+                                                            "maxItems": 200,
+                                                            "title": "Cidrs",
+                                                            "description": "List of IPv4 CIDR blocks"
+                                                      }
+                                                },
+                                                "type": "object",
+                                                "title": "AddressRange"
                                           }
                                     },
                                     "type": "object",
@@ -7950,7 +9357,7 @@ Supported features per rule type:
       executionParameters: [],
       requestBodyContentType: 'application/json',
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().min(1).max(255).describe("Display name for the object"), "description": z.union([z.string(), z.null()]).describe("Explanation of what this object is used for").default(""), "object_data": z.object({ "domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).max(200).describe("List of domains").optional() }).describe("External-safe twin of DomainsObject.") }).describe("Create a new domains object.\n\nDomains objects contain a list of domain entries used for domain-based\nfiltering in rules (e.g. protected domains, excluded domains, service domains).") }),
+      zodValidationSchema: z.object({ "requestBody": z.object({ "name": z.string().min(1).max(255).describe("Display name for the object"), "description": z.union([z.string(), z.null()]).describe("Explanation of what this object is used for").default(""), "object_data": z.object({ "domains": z.array(z.object({ "domain": z.string().describe("Valid domain name or IPv4 address"), "match_mode": z.union([z.enum(["exact_host","any_subdomain"]).describe("Domain matching mode enumeration for remote server domain matching.\n\nMatching modes:\n- EXACT_HOST: Matches the exact host/domain\n  e.g., \"sub1.sub2.something.com\"\n- ANY_SUBDOMAIN: Matches any subdomain of the specified domain\n  e.g., \"something.com\" matches \"sub1.something.com\", \"sub2.something.com\", etc."), z.null()]).describe("Match mode for domain matching (exact_host or any_subdomain)").default("exact_host") })).max(200).describe("List of domains").optional(), "urls": z.array(z.object({ "url": z.string().url().describe("Valid URL") })).max(200).describe("List of URLs").optional(), "address_range": z.object({ "ip_ranges": z.array(z.object({ "start_ip": z.string().ip({ version: "v4" }).describe("First IPv4 address of the range (inclusive)"), "end_ip": z.string().ip({ version: "v4" }).describe("Last IPv4 address of the range (inclusive)") })).max(200).describe("List of IPv4 ranges").optional(), "cidrs": z.array(z.object({ "cidr": z.string().describe("IPv4 CIDR block (e.g. '10.0.0.0/24')") })).max(200).describe("List of IPv4 CIDR blocks").optional() }).optional() }).describe("External-safe twin of DomainsObject.") }).describe("Create a new domains object.\n\nDomains objects contain a list of domain entries used for domain-based\nfiltering in rules (e.g. protected domains, excluded domains, service domains).") }),
     },
   ],
 
@@ -8111,8 +9518,8 @@ Policy type name mapping (UI name → API value):
 - 'Secure Browsing' → POLICY_TYPE_THREAT_PREVENTION
 
 Required params per policy_type:
-- POLICY_TYPE_DLP (Chats): user_id, tag, dlp_event_type, dlp_data_type_ids, and ONE of domain/url/genai_app_id/category_id
-- POLICY_TYPE_ACCESS: user_id, tag, and ONE of domain/url/genai_app_id/category_id
+- POLICY_TYPE_DLP (Chats): user_id, tag, dlp_event_type, dlp_data_type_ids, and ONE of domain/url/genai_app_id/category_id. genai_app_account_id is optional (DLP only).
+- POLICY_TYPE_ACCESS: user_id, tag, and ONE of domain/url/genai_app_id/category_id. NOTE: genai_app_account_id is NOT supported for Access.
 - POLICY_TYPE_MCP_SERVER (Agents): user_id, and optionally mcp_client_name_id/mcp_server_type/mcp_server_identifier/mcp_tool_name/mcp_operation
 - POLICY_TYPE_PAAS: environment_id only (no user_id)
 - POLICY_TYPE_THREAT_PREVENTION (Secure Browsing): user_id only
@@ -8168,6 +9575,7 @@ Returns the matched rule's ID, name, and priority order, or null if no rule matc
                               {
                                     "type": "string",
                                     "enum": [
+                                          "any",
                                           "file_upload",
                                           "file_download",
                                           "paste",
@@ -8180,7 +9588,7 @@ Returns the matched rule's ID, name, and priority order, or null if no rule matc
                                     "type": "null"
                               }
                         ],
-                        "description": "DLP event type. Required for POLICY_TYPE_DLP. Values: file_upload, file_download, paste, prompt, copy.",
+                        "description": "DLP event type. Required for POLICY_TYPE_DLP. Concrete values only: file_upload, file_download, paste, prompt, copy. 'any' is rule-side only and is rejected for simulation targets.",
                         "title": "Dlp Event Type"
                   },
                   "dlp_data_type_ids": {
@@ -8243,7 +9651,7 @@ Returns the matched rule's ID, name, and priority order, or null if no rule matc
                                     "type": "null"
                               }
                         ],
-                        "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id.",
+                        "description": "Account/org ID within the GenAI app. Optional, only used together with genai_app_id. DLP only — not supported for Access policies.",
                         "title": "Genai App Account Id"
                   },
                   "category_id": {
@@ -8374,7 +9782,7 @@ Returns the matched rule's ID, name, and priority order, or null if no rule matc
       executionParameters: [{"name":"policy_type","in":"query"},{"name":"user_id","in":"query"},{"name":"tag","in":"query"},{"name":"dlp_event_type","in":"query"},{"name":"dlp_data_type_ids","in":"query"},{"name":"domain","in":"query"},{"name":"url","in":"query"},{"name":"genai_app_id","in":"query"},{"name":"genai_app_account_id","in":"query"},{"name":"category_id","in":"query"},{"name":"environment_id","in":"query"},{"name":"mcp_client_name_id","in":"query"},{"name":"mcp_client_os","in":"query"},{"name":"mcp_server_type","in":"query"},{"name":"mcp_server_identifier","in":"query"},{"name":"mcp_tool_name","in":"query"},{"name":"mcp_operation","in":"query"}],
       requestBodyContentType: undefined,
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "policy_type": z.enum(["POLICY_TYPE_DLP","POLICY_TYPE_ACCESS","POLICY_TYPE_MCP_SERVER","POLICY_TYPE_PAAS","POLICY_TYPE_THREAT_PREVENTION"]).describe("Policy type to resolve. Allowed: POLICY_TYPE_DLP (also known as 'Chats' in AI Security UI), POLICY_TYPE_ACCESS (also known as 'AI Access' or 'Web Access'), POLICY_TYPE_MCP_SERVER (also known as 'Agents'), POLICY_TYPE_PAAS (PaaS environment rules), POLICY_TYPE_THREAT_PREVENTION (also known as 'Secure Browsing')"), "user_id": z.union([z.string(), z.null()]).describe("User ID to simulate. Required for all types except POLICY_TYPE_PAAS.").optional(), "tag": z.union([z.enum(["genai","browsing","general"]), z.null()]).describe("Rule tag context. Required for DLP and ACCESS: 'genai' for AI Security rules, 'browsing' for Browse Security rules. Auto-set for other types.").optional(), "dlp_event_type": z.union([z.enum(["file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("DLP event type. Required for POLICY_TYPE_DLP. Values: file_upload, file_download, paste, prompt, copy.").optional(), "dlp_data_type_ids": z.union([z.array(z.string()), z.null()]).describe("Data type UUIDs the text violates. Required for POLICY_TYPE_DLP. Pass empty list for 'any text' (no DLP violations). Pass multiple values for multiple IDs.").optional(), "domain": z.union([z.string(), z.null()]).describe("Domain name or IPv4 address. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "url": z.union([z.string(), z.null()]).describe("Full URL. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "genai_app_id": z.union([z.number().int(), z.null()]).describe("GenAI application ID. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "genai_app_account_id": z.union([z.string(), z.null()]).describe("Account/org ID within the GenAI app. Optional, only used together with genai_app_id.").optional(), "category_id": z.union([z.number().int(), z.null()]).describe("URLF category ID (integer). Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "environment_id": z.union([z.string(), z.null()]).describe("PaaS environment identifier. Required for POLICY_TYPE_PAAS.").optional(), "mcp_client_name_id": z.union([z.enum(["claude_desktop","vscode","cursor","windsurf","zed","perplexity","antigravity","jetbrains","roo","cline","docker_desktop"]).describe("MCP Client name identifier enumeration."), z.null()]).describe("MCP client name identifier. Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_client_os": z.union([z.enum(["windows","macos","all"]).describe("Operating system enumeration."), z.null()]).describe("Operating system filter for MCP client. Optional, used with mcp_client_name_id.").optional(), "mcp_server_type": z.union([z.string(), z.null()]).describe("MCP server type (e.g. node_server, remote_server). Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_server_identifier": z.union([z.string(), z.null()]).describe("MCP server identifier (package/module/URL/domain/image). Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_tool_name": z.union([z.string(), z.null()]).describe("Tool name to simulate. Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_operation": z.union([z.string(), z.null()]).describe("CRUD operation (CREATE/READ/UPDATE/DELETE/OTHER). Optional for POLICY_TYPE_MCP_SERVER.").optional() }),
+      zodValidationSchema: z.object({ "policy_type": z.enum(["POLICY_TYPE_DLP","POLICY_TYPE_ACCESS","POLICY_TYPE_MCP_SERVER","POLICY_TYPE_PAAS","POLICY_TYPE_THREAT_PREVENTION"]).describe("Policy type to resolve. Allowed: POLICY_TYPE_DLP (also known as 'Chats' in AI Security UI), POLICY_TYPE_ACCESS (also known as 'AI Access' or 'Web Access'), POLICY_TYPE_MCP_SERVER (also known as 'Agents'), POLICY_TYPE_PAAS (PaaS environment rules), POLICY_TYPE_THREAT_PREVENTION (also known as 'Secure Browsing')"), "user_id": z.union([z.string(), z.null()]).describe("User ID to simulate. Required for all types except POLICY_TYPE_PAAS.").optional(), "tag": z.union([z.enum(["genai","browsing","general"]), z.null()]).describe("Rule tag context. Required for DLP and ACCESS: 'genai' for AI Security rules, 'browsing' for Browse Security rules. Auto-set for other types.").optional(), "dlp_event_type": z.union([z.enum(["any","file_upload","file_download","paste","prompt","copy"]), z.null()]).describe("DLP event type. Required for POLICY_TYPE_DLP. Concrete values only: file_upload, file_download, paste, prompt, copy. 'any' is rule-side only and is rejected for simulation targets.").optional(), "dlp_data_type_ids": z.union([z.array(z.string()), z.null()]).describe("Data type UUIDs the text violates. Required for POLICY_TYPE_DLP. Pass empty list for 'any text' (no DLP violations). Pass multiple values for multiple IDs.").optional(), "domain": z.union([z.string(), z.null()]).describe("Domain name or IPv4 address. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "url": z.union([z.string(), z.null()]).describe("Full URL. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "genai_app_id": z.union([z.number().int(), z.null()]).describe("GenAI application ID. Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "genai_app_account_id": z.union([z.string(), z.null()]).describe("Account/org ID within the GenAI app. Optional, only used together with genai_app_id. DLP only — not supported for Access policies.").optional(), "category_id": z.union([z.number().int(), z.null()]).describe("URLF category ID (integer). Used by DLP and ACCESS — provide exactly one of domain/url/genai_app_id/category_id.").optional(), "environment_id": z.union([z.string(), z.null()]).describe("PaaS environment identifier. Required for POLICY_TYPE_PAAS.").optional(), "mcp_client_name_id": z.union([z.enum(["claude_desktop","vscode","cursor","windsurf","zed","perplexity","antigravity","jetbrains","roo","cline","docker_desktop"]).describe("MCP Client name identifier enumeration."), z.null()]).describe("MCP client name identifier. Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_client_os": z.union([z.enum(["windows","macos","all"]).describe("Operating system enumeration."), z.null()]).describe("Operating system filter for MCP client. Optional, used with mcp_client_name_id.").optional(), "mcp_server_type": z.union([z.string(), z.null()]).describe("MCP server type (e.g. node_server, remote_server). Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_server_identifier": z.union([z.string(), z.null()]).describe("MCP server identifier (package/module/URL/domain/image). Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_tool_name": z.union([z.string(), z.null()]).describe("Tool name to simulate. Optional for POLICY_TYPE_MCP_SERVER.").optional(), "mcp_operation": z.union([z.string(), z.null()]).describe("CRUD operation (CREATE/READ/UPDATE/DELETE/OTHER). Optional for POLICY_TYPE_MCP_SERVER.").optional() }),
     },
   ],
 
@@ -8386,9 +9794,9 @@ Returns the matched rule's ID, name, and priority order, or null if no rule matc
 
 **Filtering:** Use filter_field, filter_operator, and filter_value as comma-separated lists (positionally matched). For multi-value operators (in, between) use filter_values with semicolons between filters and commas between values.
 
-Available fields: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version.
+Available fields: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version.
 
-Operators: equals, in, contains (text fields), gte, lte, between (date fields).
+Operators: equals, not_equals, in, not_in, contains (text fields), gte, lte, between (date fields). Enum fields (device_state): equals, not_equals, in, not_in. Values: valid, deleted. Use not_equals / not_in to exclude specific values (e.g. filter_operator=not_in&filter_values=Windows,macOS).
 
 **Sorting:** Use sort_field and sort_order as comma-separated lists.
 
@@ -8423,7 +9831,7 @@ Examples:
                                     "type": "null"
                               }
                         ],
-                        "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version",
+                        "description": "Comma-separated field names to filter on. Options: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version",
                         "title": "Filter Field"
                   },
                   "filter_operator": {
@@ -8520,7 +9928,7 @@ Examples:
       executionParameters: [{"name":"search","in":"query"},{"name":"filter_field","in":"query"},{"name":"filter_operator","in":"query"},{"name":"filter_value","in":"query"},{"name":"filter_values","in":"query"},{"name":"sort_field","in":"query"},{"name":"sort_order","in":"query"},{"name":"joins","in":"query"},{"name":"limit","in":"query"},{"name":"offset","in":"query"}],
       requestBodyContentType: undefined,
       securityRequirements: [{"HTTPBearer":[]}],
-      zodValidationSchema: z.object({ "search": z.union([z.string(), z.null()]).describe("Free text search across device name and user name").optional(), "filter_field": z.union([z.string(), z.null()]).describe("Comma-separated field names to filter on. Options: device_name, device_sid, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version").optional(), "filter_operator": z.union([z.string(), z.null()]).describe("Comma-separated operators, one per filter_field. Text fields: equals, in, contains. Date fields: gte, lte, between. Enum fields (os, device_type): equals, in.").optional(), "filter_value": z.union([z.string(), z.null()]).describe("Comma-separated single values, one per filter_field. Used with equals, contains, gte, lte operators.").optional(), "filter_values": z.union([z.string(), z.null()]).describe("Multi-value filters for 'in' and 'between' operators. Semicolon-separated per filter, comma-separated per value within. Example for two filters: 'windows,linux;2024-01-01,2024-12-31'").optional(), "sort_field": z.union([z.string(), z.null()]).describe("Comma-separated field names to sort by (same options as filter_field)").optional(), "sort_order": z.union([z.string(), z.null()]).describe("Comma-separated sort orders, one per sort_field. Options: asc, desc (default: desc)").optional(), "joins": z.union([z.string(), z.null()]).describe("Comma-separated domains to include in the response. Options: users, pings, deployment, policy, status, environment. Omit to return device info only.").optional(), "limit": z.number().int().gte(1).lte(1000).describe("Number of results per page (max 1000)").default(50), "offset": z.number().int().gte(0).describe("Number of results to skip for pagination").default(0) }),
+      zodValidationSchema: z.object({ "search": z.union([z.string(), z.null()]).describe("Free text search across device name and user name").optional(), "filter_field": z.union([z.string(), z.null()]).describe("Comma-separated field names to filter on. Options: device_name, device_sid, device_state, device_uninstall_time, device_created_at, device_updated_at, user_name, user_display_name, user_samname, user_created_at, user_updated_at, last_connected, os, os_version, device_type, ip, installer_version, chrome_extension_version, firefox_extension_version, edge_extension_version, brave_extension_version, mcp_version, proxy_version").optional(), "filter_operator": z.union([z.string(), z.null()]).describe("Comma-separated operators, one per filter_field. Text fields: equals, in, contains. Date fields: gte, lte, between. Enum fields (os, device_type): equals, in.").optional(), "filter_value": z.union([z.string(), z.null()]).describe("Comma-separated single values, one per filter_field. Used with equals, contains, gte, lte operators.").optional(), "filter_values": z.union([z.string(), z.null()]).describe("Multi-value filters for 'in' and 'between' operators. Semicolon-separated per filter, comma-separated per value within. Example for two filters: 'windows,linux;2024-01-01,2024-12-31'").optional(), "sort_field": z.union([z.string(), z.null()]).describe("Comma-separated field names to sort by (same options as filter_field)").optional(), "sort_order": z.union([z.string(), z.null()]).describe("Comma-separated sort orders, one per sort_field. Options: asc, desc (default: desc)").optional(), "joins": z.union([z.string(), z.null()]).describe("Comma-separated domains to include in the response. Options: users, pings, deployment, policy, status, environment. Omit to return device info only.").optional(), "limit": z.number().int().gte(1).lte(1000).describe("Number of results per page (max 1000)").default(50), "offset": z.number().int().gte(0).describe("Number of results to skip for pagination").default(0) }),
     },
   ],
 
@@ -8712,6 +10120,310 @@ Examples:
       requestBodyContentType: undefined,
       securityRequirements: [{"HTTPBearer":[]}],
       zodValidationSchema: z.object({ "ids": z.string().describe("Comma-separated list of app IDs (e.g. '123,456,789'). Max 100 IDs.") }),
+    },
+  ],
+
+  [
+    'get_discovered_applications',
+    {
+      name: 'get_discovered_applications',
+      description: `List the GenAI applications (e.g. ChatGPT, Claude, Gemini) that users in the tenant were seen using between from_date and to_date. For each app returns aggregated usage: total sessions, sessions with risk, distinct users, sensitive-content detections, use-case count, app type (Web/Desktop), and the catalog app id when known. Use this to inventory Shadow-AI application usage.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/applications',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).") }),
+    },
+  ],
+
+  [
+    'get_top_discovered_applications',
+    {
+      name: 'get_top_discovered_applications',
+      description: `Return the top_n GenAI applications by session count between from_date and to_date. Each entry includes a per-bucket session sparkline (the 'trends' array of {time_bucket, sessions}) and the change vs the previous equal-length period. Use this to see the most-used apps and whether usage is rising or falling.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  },
+                  "top_n": {
+                        "type": "integer",
+                        "maximum": 50,
+                        "minimum": 1,
+                        "description": "How many top applications to return.",
+                        "default": 5,
+                        "title": "Top N"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/applications/top',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"},{"name":"top_n","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."), "top_n": z.number().int().gte(1).lte(50).describe("How many top applications to return.").default(5) }),
+    },
+  ],
+
+  [
+    'get_agents_overview',
+    {
+      name: 'get_agents_overview',
+      description: `High-level summary of agentic (MCP) activity for the tenant between from_date and to_date: the number of active AI agents and the number of discovered MCP servers, each with the absolute and percentage change vs the previous period. Use this for a quick view of MCP adoption and its trend.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/overview',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).") }),
+    },
+  ],
+
+  [
+    'get_agents_top_platforms',
+    {
+      name: 'get_agents_top_platforms',
+      description: `Return the top_n agent platforms (MCP hosts such as Claude Code or Cursor) by tool-invocation count between from_date and to_date. Each entry is a platform name and its total invocations. Platforms are identified by name only (no id).`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  },
+                  "top_n": {
+                        "type": "integer",
+                        "maximum": 50,
+                        "minimum": 1,
+                        "description": "How many top platforms to return.",
+                        "default": 5,
+                        "title": "Top N"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/top-platforms',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"},{"name":"top_n","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."), "top_n": z.number().int().gte(1).lte(50).describe("How many top platforms to return.").default(5) }),
+    },
+  ],
+
+  [
+    'get_active_mcp_servers',
+    {
+      name: 'get_active_mcp_servers',
+      description: `List MCP servers that were active (invoked at least once) between from_date and to_date. For each server returns its platform, server type and identifier, distinct users, capabilities, most-used tools, operation types (Create/Read/Update/Delete), invocation count, operating systems, tool count, and last-used time. A server's identity is the (server_type, server_identifier) pair.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/active-servers',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).") }),
+    },
+  ],
+
+  [
+    'get_inactive_mcp_servers',
+    {
+      name: 'get_inactive_mcp_servers',
+      description: `List MCP servers that are known to the tenant but had no activity between from_date and to_date. Returns platform, server type and identifier, and distinct users. Use this to find unused or stale MCP servers.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/inactive-servers',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).") }),
+    },
+  ],
+
+  [
+    'get_agents_tool_usage',
+    {
+      name: 'get_agents_tool_usage',
+      description: `Break down MCP tool usage by operation type (Create/Read/Update/Delete/Unknown) between from_date and to_date. For each operation returns the current invocation count, the number of platforms, a per-platform breakdown, and the change vs the previous period. top_n limits the per-operation platform breakdown.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  },
+                  "top_n": {
+                        "type": "integer",
+                        "maximum": 50,
+                        "minimum": 1,
+                        "description": "How many top platforms to break down per operation.",
+                        "default": 5,
+                        "title": "Top N"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/tool-usage',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"},{"name":"top_n","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z)."), "top_n": z.number().int().gte(1).lte(50).describe("How many top platforms to break down per operation.").default(5) }),
+    },
+  ],
+
+  [
+    'get_agents_invocations_overtime',
+    {
+      name: 'get_agents_invocations_overtime',
+      description: `Return a time series of total MCP tool invocations between from_date and to_date — one point per time bucket ({time, invocations}). Use this to chart agentic activity over time.`,
+      inputSchema: {
+            "type": "object",
+            "properties": {
+                  "from_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z).",
+                        "title": "From Date"
+                  },
+                  "to_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).",
+                        "title": "To Date"
+                  }
+            },
+            "required": [
+                  "from_date",
+                  "to_date"
+            ]
+      },
+      method: 'get',
+      pathTemplate: '/app/genai-protect-discovery/mcp/v1/discovery/agents/invocations-overtime',
+      executionParameters: [{"name":"from_date","in":"query"},{"name":"to_date","in":"query"}],
+      requestBodyContentType: undefined,
+      securityRequirements: [{"HTTPBearer":[]}],
+      zodValidationSchema: z.object({ "from_date": z.string().datetime({ offset: true }).describe("Start of the time range, ISO 8601 (e.g. 2026-05-01T00:00:00Z)."), "to_date": z.string().datetime({ offset: true }).describe("End of the time range, ISO 8601 (e.g. 2026-06-01T00:00:00Z).") }),
     },
   ]
 ]);
